@@ -1,7 +1,7 @@
 // The capture picker: a full-viewport layer that highlights the element under the pointer.
 // Click captures that element, dragging captures a free region.
 
-import { createLayer, el, FONT } from './ui';
+import { createLayer, el } from './ui';
 
 export type Selection =
   | { kind: 'element'; element: Element }
@@ -10,41 +10,63 @@ export type Selection =
   | { kind: 'visible' }
   | { kind: 'full' };
 
-const ACCENT = '#3b82f6';
 const DRAG_THRESHOLD = 4;
+/** Room the size label needs above the box, and beside the right edge. */
+const SIZE_LABEL_HEIGHT = 26;
+const SIZE_LABEL_WIDTH = 108;
 
 const CSS = `
   .surface { position: fixed; inset: 0; cursor: crosshair; }
+  /* The accent marks what will be captured. The halo keeps it readable on any page,
+     light or dark, whatever the accent is. The box follows the pointer without easing. */
   .box {
-    position: fixed; box-sizing: border-box; pointer-events: none;
-    border: 2px solid ${ACCENT}; border-radius: 3px;
-    background: color-mix(in srgb, ${ACCENT} 14%, transparent);
-    display: none;
+    position: fixed; box-sizing: border-box; pointer-events: none; display: none;
+    border: 2px solid var(--accent); border-radius: 4px;
+    background: var(--accent-soft);
+    box-shadow: 0 0 0 1px var(--halo), inset 0 0 0 1px var(--halo);
   }
   .size {
     position: fixed; pointer-events: none; display: none;
-    padding: 2px 6px; border-radius: 5px;
-    background: ${ACCENT}; color: #fff;
-    font: 600 11px/1.4 ${FONT}; white-space: nowrap;
+    padding: 3px 7px;
+    border: 1px solid var(--pop-line); border-radius: var(--r-key);
+    background: var(--tip-bg); color: var(--text);
+    box-shadow: 0 0 0 1px var(--halo);
+    font: 500 11px/1.4 var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap;
   }
   .hint {
-    position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%);
-    pointer-events: none; white-space: nowrap;
-    padding: 7px 12px; border-radius: 10px;
-    background: rgba(28, 28, 32, 0.92); color: #f4f4f6;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    font: 500 12px/1.3 ${FONT};
+    position: fixed; inset-inline: 12px; inset-block-end: 20px;
+    display: flex; justify-content: center; pointer-events: none;
   }
-  .hint b { font-weight: 600; color: #fff; }
+  .bar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 14px;
+    max-width: 100%; padding: 8px 14px;
+    border: 1px solid var(--pop-line); border-radius: var(--r-pop);
+    background: var(--glass);
+    box-shadow: var(--lift-shadow);
+    backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+    color: var(--text-2);
+    font: 500 12px/1.3 var(--font-sans);
+    animation: riseIn var(--dur-slow) var(--ease-out) both;
+  }
+  @keyframes riseIn { from { opacity: 0; transform: translateY(6px); } }
+  .item { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+  .kbd {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box;
+    border: 1px solid var(--line-strong); border-block-end-width: 2px; border-radius: var(--r-key);
+    background: var(--surface2); color: var(--text);
+    font: 500 11px/1 var(--font-mono);
+  }
 `;
 
-const HINTS: [string, string][] = [
-  ['Click', 'element'],
-  ['Drag', 'region'],
-  ['F', 'full page'],
-  ['V', 'visible area'],
-  ['↑ ↓', 'parent / child'],
-  ['Esc', 'cancel'],
+/** Key caps, then what they do. */
+const HINTS: [string[], string][] = [
+  [['Click'], 'element'],
+  [['Drag'], 'region'],
+  [['F'], 'full page'],
+  [['V'], 'visible area'],
+  [['↑', '↓'], 'parent / child'],
+  [['Esc'], 'cancel'],
 ];
 
 let cancelActive: (() => void) | null = null;
@@ -68,10 +90,14 @@ export function pickSelection(): Promise<Selection | null> {
     const box = el('div', 'box');
     const size = el('div', 'size');
     const hint = el('div', 'hint');
-    HINTS.forEach(([key, what], i) => {
-      if (i > 0) hint.append('  ·  ');
-      hint.append(el('b', undefined, key), ` ${what}`);
-    });
+    const bar = el('div', 'bar');
+    for (const [keys, what] of HINTS) {
+      const item = el('span', 'item');
+      for (const key of keys) item.append(el('span', 'kbd', key));
+      item.append(what);
+      bar.append(item);
+    }
+    hint.append(bar);
     root.append(surface, box, size, hint);
 
     let pointer = { x: -1, y: -1 };
@@ -102,8 +128,10 @@ export function pickSelection(): Promise<Selection | null> {
       box.style.setProperty('height', `${height}px`);
       size.textContent = `${Math.round(width)} × ${Math.round(height)}`;
       size.style.setProperty('display', 'block');
-      size.style.setProperty('left', `${Math.max(4, Math.min(left, window.innerWidth - 90))}px`);
-      size.style.setProperty('top', `${top >= 26 ? top - 24 : Math.min(top + height + 4, window.innerHeight - 24)}px`);
+      size.style.setProperty('left', `${Math.max(4, Math.min(left, window.innerWidth - SIZE_LABEL_WIDTH))}px`);
+      const above = top >= SIZE_LABEL_HEIGHT + 4;
+      const below = Math.min(top + height + 6, window.innerHeight - SIZE_LABEL_HEIGHT);
+      size.style.setProperty('top', `${above ? top - SIZE_LABEL_HEIGHT - 2 : below}px`);
     };
 
     const highlight = () => {

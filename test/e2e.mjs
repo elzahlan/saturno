@@ -332,6 +332,27 @@ await test('options page lists every action and records a new key', async () => 
   assert.equal(stored.bindings['split-swap'], 'Ctrl+Shift+KeyY');
   await row.locator('.reset').click();
   await until(async () => (await row.locator('.key').textContent()) === 'Off', 'the key to reset');
+
+  // A key two actions share is said in words on both rows.
+  const other = options.locator('.row', { hasText: 'Focus left pane' });
+  assert.equal(await options.locator('.pill.bad:visible').count(), 0);
+  await row.locator('.key').click();
+  await options.keyboard.press('Control+Shift+Digit1');
+  await until(async () => (await options.locator('.pill.bad:visible').count()) === 2, 'both rows to show the clash');
+  assert.equal(await other.locator('.pill.bad').textContent(), 'Key used twice');
+  await row.locator('.reset').click();
+  await until(async () => (await options.locator('.pill.bad:visible').count()) === 0, 'the clash to clear');
+
+  // The Option+click switch stores its state.
+  const toggle = options.locator('#link-split');
+  const linkSplit = async () => (await worker.evaluate(async () => (await chrome.storage.sync.get('settings')).settings)).linkSplit;
+  assert.equal(await toggle.getAttribute('aria-checked'), 'true');
+  await toggle.click();
+  await until(async () => (await toggle.getAttribute('aria-checked')) === 'false', 'the switch to turn off');
+  assert.equal(await linkSplit(), false);
+  await toggle.press('Space');
+  await until(async () => (await toggle.getAttribute('aria-checked')) === 'true', 'the switch to turn back on');
+  assert.equal(await linkSplit(), true);
   await options.close();
 });
 

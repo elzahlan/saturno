@@ -81,13 +81,23 @@ npm run typecheck
 npm test
 ```
 
+```bash
+npm run icons
+```
+
 `npm test` builds the extension and drives it in Chrome for Testing (headless). It needs a Chrome for Testing 155+ build: `npx playwright install chromium` fetches one, or point `SATURNO_CHROME` at a binary. Regular Chrome cannot be used, since it ignores `--load-extension`.
+
+`npm run icons` rebuilds the toolbar icons and the settings-page logo from `brand/saturn-512.png`, the Saturn mark shared with the JustWatch Tracker project.
+
+The look (settings page, toast, capture picker) follows the glass palette of Zahlan's dashboard system: near-black with a mint accent in dark, paper white with a red accent in light, chosen by the system theme. Every colour, radius and timing lives in `src/shared/tokens.css`; the settings page loads it as a stylesheet and the content script adopts it in its shadow roots.
 
 Layout:
 
 - `src/background/` service worker: action router, split view, tab actions, screenshot stitching
 - `src/content/` key listener, link clicks, capture picker, toasts
 - `src/options/` settings page
-- `src/shared/` action list, key handling, settings, message types
-- `static/` manifest, options page markup and styles, icons
+- `src/shared/` action list, key handling, settings, message types, design tokens
+- `static/` manifest, options page markup and styles, generated icons
+- `brand/` source artwork for the icons
+- `scripts/` icon builder, Chrome for Testing finder
 - `test/e2e.mjs` end-to-end tests

@@ -1,4 +1,4 @@
-import { createLayer, el, FONT } from './ui';
+import { createLayer, el } from './ui';
 
 export interface ToastOptions {
   text: string;
@@ -11,43 +11,65 @@ export interface ToastOptions {
 
 const CSS = `
   .toast {
+    position: relative; overflow: hidden;
     pointer-events: auto;
-    display: flex; align-items: center; gap: 10px;
+    display: flex; align-items: center; gap: 12px;
     max-width: min(520px, calc(100vw - 32px));
-    padding: 8px 10px 8px 14px;
-    border-radius: 12px;
-    background: rgba(28, 28, 32, 0.92);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.32);
-    backdrop-filter: blur(14px);
-    color: #f4f4f6;
-    font: 500 13px/1.35 ${FONT};
-    opacity: 0; transform: translateY(6px);
-    transition: opacity 140ms ease, transform 140ms ease;
+    padding-block: 10px; padding-inline: 14px 10px;
+    border: 1px solid var(--pop-line);
+    border-radius: var(--r-pop);
+    background: var(--glass);
+    box-shadow: var(--lift-shadow);
+    backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+    color: var(--text);
+    font: 500 13px/1.4 var(--font-sans);
+    animation: toastIn var(--dur-slow) var(--ease-std) both;
   }
-  .toast.shown { opacity: 1; transform: none; }
-  canvas { border-radius: 6px; background: #fff; flex: none; }
-  .body { min-width: 0; padding: 2px 0; }
-  .text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .detail { color: rgba(244, 244, 246, 0.62); font-weight: 400; font-size: 12px; }
+  /* Leaving is quicker than arriving. */
+  .toast.closing { pointer-events: none; animation: toastOut var(--dur-exit) var(--ease-exit) both; }
+  @keyframes toastIn { from { opacity: 0; transform: translateY(12px) scale(.98); } }
+  @keyframes toastOut { to { opacity: 0; transform: translateY(8px); } }
+
+  canvas { flex: none; border-radius: var(--r-key); background: var(--plate); box-shadow: 0 0 0 1px var(--pop-line); }
+  .body { flex: 1; min-width: 0; }
+  .text { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .detail { color: var(--text-2); font-size: 12px; font-weight: 400; font-variant-numeric: tabular-nums; }
+
   button {
-    all: unset; flex: none; cursor: pointer;
-    padding: 5px 10px; border-radius: 8px;
-    background: rgba(255, 255, 255, 0.12);
-    color: #fff; font: 600 12px/1.2 ${FONT};
+    all: unset; box-sizing: border-box; flex: none; cursor: pointer;
+    display: inline-flex; align-items: center;
+    min-height: 30px; padding: 0 12px;
+    border-radius: var(--r-sm);
+    background: var(--accent-soft); color: var(--accent);
+    font: 600 12px/1 var(--font-sans);
+    transition: background-color var(--dur-fast) var(--ease-std), transform var(--dur-press) var(--ease-std);
   }
-  button:hover { background: rgba(255, 255, 255, 0.22); }
-  button:focus-visible { outline: 2px solid #8ab4ff; outline-offset: 1px; }
-  @media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+  button:hover { background: var(--accent-soft-hover); }
+  button:active { transform: scale(.98); }
+  button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+  /* Time left. Stops with the timer while the pointer rests on the toast. */
+  .progress {
+    position: absolute; inset-inline: 0; inset-block-end: 0; height: 2px;
+    background: currentColor; opacity: .3;
+    transform-origin: 0 50%;
+    animation: toastLife var(--life) linear both;
+  }
+  .toast.paused .progress { animation-play-state: paused; }
+  @keyframes toastLife { to { transform: scaleX(0); } }
+  @media (prefers-reduced-motion: reduce) { .progress { display: none; } }
 `;
 
 const PREVIEW_MAX_WIDTH = 96;
 const PREVIEW_MAX_HEIGHT = 56;
+/** Upper bound for the exit animation (--dur-exit), in case its end event never arrives. */
+const EXIT_FALLBACK_MS = 200;
 
-let dismissCurrent: (() => void) | null = null;
+/** Takes the current toast off the page at once. */
+let removeCurrent: (() => void) | null = null;
 
 export function showToast(options: ToastOptions): void {
-  dismissCurrent?.();
+  removeCurrent?.();
 
   const { host, root } = createLayer('toast', CSS);
   host.style.setProperty('left', '0');
@@ -57,8 +79,10 @@ export function showToast(options: ToastOptions): void {
   host.style.setProperty('justify-content', 'center');
   host.style.setProperty('pointer-events', 'none');
 
+  const life = options.durationMs ?? (options.actions?.length ? 6000 : 2200);
   const toast = el('div', 'toast');
   toast.setAttribute('role', 'status');
+  toast.style.setProperty('--life', `${life}ms`);
 
   if (options.preview) {
     const ratio = Math.min(PREVIEW_MAX_WIDTH / options.preview.width, PREVIEW_MAX_HEIGHT / options.preview.height, 1);
@@ -78,37 +102,63 @@ export function showToast(options: ToastOptions): void {
   if (options.detail) body.append(el('div', 'detail', options.detail));
   toast.append(body);
 
-  let timer = 0;
-  const dismiss = () => {
-    clearTimeout(timer);
+  let lifeTimer = 0;
+  let exitTimer = 0;
+  let remaining = life;
+  let runningSince = 0;
+  let closing = false;
+
+  const remove = () => {
+    clearTimeout(lifeTimer);
+    clearTimeout(exitTimer);
     host.remove();
-    if (dismissCurrent === dismiss) dismissCurrent = null;
+    if (removeCurrent === remove) removeCurrent = null;
   };
-  const arm = () => {
-    clearTimeout(timer);
-    timer = window.setTimeout(dismiss, options.durationMs ?? (options.actions?.length ? 6000 : 2200));
+  /** Plays the exit, then removes. */
+  const close = () => {
+    if (closing) return;
+    closing = true;
+    clearTimeout(lifeTimer);
+    toast.classList.add('closing');
+    exitTimer = window.setTimeout(remove, EXIT_FALLBACK_MS);
+  };
+  const run = () => {
+    if (closing) return;
+    runningSince = performance.now();
+    toast.classList.remove('paused');
+    lifeTimer = window.setTimeout(close, remaining);
+  };
+  const pause = () => {
+    if (closing) return;
+    clearTimeout(lifeTimer);
+    remaining = Math.max(0, remaining - (performance.now() - runningSince));
+    toast.classList.add('paused');
   };
 
   for (const action of options.actions ?? []) {
     const button = el('button', undefined, action.label);
     button.addEventListener('click', () => {
-      dismiss();
+      close();
       action.onClick();
     });
     toast.append(button);
   }
+  toast.append(el('div', 'progress'));
 
+  toast.addEventListener('animationend', (e) => {
+    if (e.animationName === 'toastOut') remove();
+  });
   // Keep the toast up while the pointer rests on it.
-  toast.addEventListener('mouseenter', () => clearTimeout(timer));
-  toast.addEventListener('mouseleave', arm);
+  toast.addEventListener('mouseenter', pause);
+  toast.addEventListener('mouseleave', run);
 
   root.append(toast);
   document.documentElement.append(host);
-  requestAnimationFrame(() => toast.classList.add('shown'));
-  dismissCurrent = dismiss;
-  arm();
+  removeCurrent = remove;
+  run();
 }
 
+/** Removes the toast without an exit animation, so it cannot end up in a capture. */
 export function dismissToast(): void {
-  dismissCurrent?.();
+  removeCurrent?.();
 }

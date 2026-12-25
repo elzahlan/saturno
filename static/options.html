@@ -5,42 +5,77 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
     <title>Saturno</title>
+    <link rel="icon" type="image/png" href="icons/icon32.png" />
+    <link rel="stylesheet" href="tokens.css" />
     <link rel="stylesheet" href="options.css" />
   </head>
   <body>
+    <div class="blob b1" aria-hidden="true"></div>
+    <div class="blob b2" aria-hidden="true"></div>
+    <div class="blob b3" aria-hidden="true"></div>
+
     <main>
-      <header>
-        <img src="icons/icon128.png" alt="" width="44" height="44" />
-        <div>
+      <header class="page-head reveal">
+        <img class="brand-logo" src="icons/logo.png" alt="" width="52" height="52" />
+        <div class="titles">
           <h1>Saturno</h1>
-          <p>Arc-style shortcuts, split view and capture for Chrome.</p>
+          <p class="sub">Arc-style shortcuts, split view and capture for Chrome.</p>
         </div>
+        <span class="pill mono" id="version" hidden></span>
       </header>
 
-      <section class="card">
-        <label class="toggle">
-          <input type="checkbox" id="link-split" />
-          <span>
-            <strong><span id="link-split-key">Option</span>+click a link to open it in split view</strong>
-            <small>Replaces Chrome’s own behaviour for that click, which downloads the link.</small>
-          </span>
-        </label>
+      <section class="set-group reveal">
+        <h2 class="set-title">Links</h2>
+        <div class="card flush">
+          <div class="set-row">
+            <div class="txt">
+              <span class="t" id="link-split-title">
+                <kbd class="kbd" id="link-split-key">Option</kbd> + click opens a link in split view
+              </span>
+              <span class="d" id="link-split-help">
+                Replaces Chrome’s own behaviour for that click, which downloads the link.
+              </span>
+            </div>
+            <button
+              class="switch"
+              id="link-split"
+              type="button"
+              role="switch"
+              aria-checked="false"
+              aria-labelledby="link-split-title"
+              aria-describedby="link-split-help"
+            >
+              <span class="track"><span class="knob"></span></span>
+            </button>
+          </div>
+        </div>
       </section>
 
       <div id="groups"></div>
 
-      <section class="card note">
-        <h2>Two layers of shortcuts</h2>
-        <p>
-          <strong>Page keys</strong> are the Arc keys in the first column. They work while a web page has focus, and
-          you can change them here: click a key, then press the new combination. Backspace turns a key off.
-        </p>
-        <p>
-          <strong>Chrome keys</strong> also work on the new tab page and other places where page keys cannot reach.
-          Chrome limits them to four defaults and a smaller set of keys; set the rest yourself in Chrome’s shortcut
-          settings.
-        </p>
-        <button id="open-chrome-shortcuts" type="button">Open Chrome shortcut settings</button>
+      <section class="set-group reveal last">
+        <h2 class="set-title">Two layers of shortcuts</h2>
+        <div class="card">
+          <p>
+            <strong>Page keys</strong> are the Arc keys. They work while a web page has focus, and you can change them
+            here: click a key, then press the new combination. <kbd class="kbd">Backspace</kbd> turns a key off,
+            <kbd class="kbd">Esc</kbd> leaves it as it was.
+          </p>
+          <p>
+            <strong>Chrome keys</strong> also work on the new tab page and other places page keys cannot reach. Chrome
+            limits them to four defaults and a smaller set of keys; set the rest yourself in Chrome’s shortcut
+            settings.
+          </p>
+          <div class="card-actions">
+            <button class="btn" id="open-chrome-shortcuts" type="button">
+              Open Chrome shortcut settings
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M7 17 17 7" />
+                <path d="M8.5 7H17v8.5" />
+              </svg>
+            </button>
+          </div>
+        </div>
       </section>
     </main>
     <script src="options.js"></script>
