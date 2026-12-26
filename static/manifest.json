@@ -4,6 +4,7 @@
   "version": "0.0.1.0",
   "description": "Arc-style keyboard shortcuts, split view and capture for Chrome.",
   "minimum_chrome_version": "155",
+  "homepage_url": "https://github.com/elzahlan/saturno",
   "permissions": ["tabs", "activeTab", "scripting", "clipboardWrite", "downloads", "storage", "sessions"],
   "host_permissions": ["<all_urls>"],
   "background": { "service_worker": "background.js" },

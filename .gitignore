@@ -1,5 +1,22 @@
+# Dependencies and build output
 node_modules/
 dist/
+
+# Packaged extension
+*.zip
+*.crx
+*.pem
+
+# Logs and local environment
 *.log
+.env
+.env.*
+
+# OS and editors
 .DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Local AI assistant settings
 .claude/settings.local.json

@@ -1,5 +1,5 @@
 // Builds the extension icons and the page logo from brand/saturn-512.png
-// (the Saturn mark shared with the JustWatch Tracker project: black line art on white).
+// (the Saturn mark: black line art on white).
 //
 //   static/icons/icon{16,32,48,128}.png  the mark on a white rounded plate, so it reads on
 //                                        light and dark toolbars alike

@@ -3,13 +3,35 @@
   "version": "0.0.1",
   "private": true,
   "description": "Arc-style keyboard shortcuts, split view and capture for Chrome",
+  "keywords": [
+    "chrome-extension",
+    "manifest-v3",
+    "split-view",
+    "keyboard-shortcuts",
+    "screenshot",
+    "arc-browser",
+    "tabs",
+    "productivity"
+  ],
+  "homepage": "https://github.com/elzahlan/saturno#readme",
+  "bugs": "https://github.com/elzahlan/saturno/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/elzahlan/saturno.git"
+  },
+  "license": "MIT",
+  "author": "Muhammad El Zahlan (https://zahlan.net)",
+  "engines": {
+    "node": ">=20"
+  },
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
     "watch": "node build.mjs --watch",
     "typecheck": "tsc --noEmit",
     "icons": "node scripts/make-icons.mjs",
-    "test": "node build.mjs && node test/e2e.mjs"
+    "test": "node build.mjs && node test/e2e.mjs",
+    "screenshots": "node build.mjs && node scripts/make-screenshots.mjs"
   },
   "devDependencies": {
     "@types/chrome": "^0.3.10",
