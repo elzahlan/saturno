@@ -17,6 +17,10 @@ Saturno collects nothing and sends nothing. It has no server, no account, no ana
 - **The tab list.** Titles and URLs are read to copy the current page's link, find the panes of a split, switch tabs, and close or restore tabs. They are not stored, apart from the short-lived Undo record above.
 - **The visible page, when you capture.** A screenshot is taken only after you start a capture and pick what to capture.
 
+## Chrome Web Store user data policy
+
+Saturno's use of information received from Chrome APIs adheres to the [Chrome Web Store User Data Policy](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq), including the Limited Use requirements. Nothing is sold, shared with third parties, used for advertising, or used for anything other than the features described here.
+
 ## Permissions
 
 The README lists [each permission and what it is used for](README.md#permissions).

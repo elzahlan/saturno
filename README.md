@@ -166,8 +166,10 @@ Saturno asks for what its features need and nothing else. Nothing leaves your de
 | `npm run watch` | Rebuild the scripts on save |
 | `npm run typecheck` | Type-check with `tsc` |
 | `npm test` | Build, then run the end-to-end tests in headless Chrome for Testing |
+| `npm run package` | Build and zip the extension for the Chrome Web Store |
 | `npm run icons` | Rebuild the toolbar icons and settings-page logo from `brand/saturn-512.png` |
 | `npm run screenshots` | Rebuild the README screenshots in `docs/screenshots/` |
+| `npm run store-images` | Rebuild the store images in `docs/store/` from those screenshots |
 
 The tests, the icon builder and the screenshot builder need a Chrome for Testing build, version 155 or newer. `npx playwright install chromium` fetches one, or point `SATURNO_CHROME` at a binary. Regular Chrome cannot be used, since it ignores `--load-extension`.
 
@@ -181,7 +183,7 @@ static/         manifest, settings page markup and styles, generated icons
 brand/          source artwork for the icons
 scripts/        icon builder, screenshot builder, Chrome for Testing finder
 test/e2e.mjs    end-to-end tests
-docs/           README screenshots
+docs/           README screenshots, store images and listing text
 ```
 
 The extension has no runtime dependencies. [esbuild](https://esbuild.github.io) bundles three entry points, and every colour, radius and timing lives in `src/shared/tokens.css`: the settings page loads it as a stylesheet and the content script adopts it in its shadow roots.

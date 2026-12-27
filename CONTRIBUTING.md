@@ -75,11 +75,13 @@ The settings page builds its rows from `ACTIONS`, so it needs no change.
 
 ## Releasing (maintainers)
 
-1. Bump `version` in `static/manifest.json` and `package.json`.
+1. Bump `version` in `static/manifest.json` (four numbers) and `package.json` (the first three, since npm allows no more).
 2. Move the **Unreleased** notes in `CHANGELOG.md` under the new version and date.
 3. Run `npm test`.
 4. If the settings page, picker or toast changed, run `npm run screenshots`.
-5. Tag the commit `v<version>` and push the tag.
+5. If those screenshots changed, run `npm run store-images`.
+6. Tag the commit `v<version>` and push the tag.
+7. Run `npm run package` and upload `saturno-<version>.zip` to the Chrome Web Store. The listing text is in [docs/store/listing.md](docs/store/listing.md).
 
 ## License
 

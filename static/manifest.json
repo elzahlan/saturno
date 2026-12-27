@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Saturno",
-  "version": "0.0.1.1",
-  "description": "Arc-style keyboard shortcuts, split view and capture for Chrome.",
+  "version": "0.1.0.0",
+  "description": "Browse Chrome from the keyboard: split view, page capture and tab shortcuts you can change.",
   "minimum_chrome_version": "155",
   "homepage_url": "https://github.com/elzahlan/saturno",
   "permissions": ["tabs", "activeTab", "scripting", "clipboardWrite", "downloads", "storage", "sessions"],

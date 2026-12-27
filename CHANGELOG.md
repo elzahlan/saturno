@@ -2,6 +2,20 @@
 
 All notable changes to Saturno are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version numbers are the ones in `static/manifest.json`.
 
+## 0.1.0.0 - 2026-12-28
+
+First version prepared for the Chrome Web Store.
+
+### Added
+
+- `npm run package` builds the zip to upload to the store.
+- `npm run store-images` builds the store screenshots and promo tile, and `docs/store/listing.md` holds the listing text.
+- The privacy policy covers the Chrome Web Store's Limited Use requirements.
+
+### Changed
+
+- A new short description, which Chrome shows on the extension's card and in the store.
+
 ## 0.0.1.1 - 2026-12-27
 
 ### Added
