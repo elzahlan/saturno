@@ -3,6 +3,7 @@
 
 import type { CaptureRequest, CaptureResult, PageRect, ScrollReply } from '../shared/messages';
 import { copyImage, dataUrlToBlob } from './clipboard';
+import { clippedBox } from './geometry';
 import { cancelPicking, isPicking, pickSelection, type Selection } from './picker';
 import { send } from './runtime';
 import { dismissToast, showToast } from './toast';
@@ -132,16 +133,19 @@ function buildRequest(selection: Selection): CaptureRequest {
       return request('full', { x: 0, y: 0, w: doc.clientWidth, h: height });
     }
     case 'element': {
-      const box = selection.element.getBoundingClientRect();
-      const fitsVertically = box.top >= 0 && box.bottom <= window.innerHeight;
+      const box = clippedBox(selection.element);
+      if (!selection.element.isConnected || box.width <= 0 || box.height <= 0) {
+        throw new Error('The element disappeared before the capture');
+      }
+      const fitsVertically = box.top >= 0 && box.top + box.height <= window.innerHeight;
       // A fixed element does not move when the page scrolls, so it cannot be stitched.
-      if (fitsVertically || box.height <= 0 || isFixed(selection.element)) {
+      if (fitsVertically || isFixed(selection.element)) {
         return request('single', visiblePart(box.left, box.top, box.width, box.height));
       }
       beginStitch('element', selection.element);
-      const measured = selection.element.getBoundingClientRect(); // hiding scrollbars may reflow
+      const measured = clippedBox(selection.element); // hiding scrollbars may reflow
       const left = Math.max(0, measured.left);
-      const right = Math.min(window.innerWidth, measured.right);
+      const right = Math.min(window.innerWidth, measured.left + measured.width);
       return request('element', {
         x: left + window.scrollX,
         y: measured.top + window.scrollY,

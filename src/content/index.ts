@@ -7,7 +7,7 @@ import type { ToContent } from '../shared/messages';
 import { DEFAULT_SETTINGS, effectiveBindings, loadSettings, onSettingsChanged, type Settings } from '../shared/settings';
 import { beginCapture, cancelCapture, scrollForCapture } from './capture';
 import { copyText } from './clipboard';
-import { isPicking } from './picker';
+import { isPicking, watchPresses } from './picker';
 import { contextAlive, send } from './runtime';
 import { showToast } from './toast';
 
@@ -81,12 +81,14 @@ function onMessage(message: ToContent, _sender: chrome.runtime.MessageSender, re
 }
 
 const isTopFrame = window === window.top;
+const unwatchPresses = isTopFrame ? watchPresses() : null;
 
 function teardown(): void {
   window.removeEventListener('keydown', onKeyDown, true);
   window.removeEventListener('click', onClick, true);
   if (isTopFrame) {
     cancelCapture();
+    unwatchPresses?.();
     try {
       chrome.runtime.onMessage.removeListener(onMessage);
     } catch {

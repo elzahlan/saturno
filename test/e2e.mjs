@@ -26,6 +26,25 @@ const PAGE = (name) => `<!doctype html><title>Page ${name}</title>
   <div style="height:400px"></div>
 </body>`;
 
+/** A scrolling menu that closes, like most do, on a press outside itself. */
+const MENU_PAGE = `<!doctype html><title>Menu</title>
+<body style="margin:0;height:3000px;background:#ffffff">
+  <div id="menu" style="position:fixed;left:400px;top:100px;width:300px;height:400px;overflow:auto;box-sizing:border-box;padding:10px;background:#223344">
+    <div id="first" style="height:300px;background:#ccffee"></div>
+    <div id="second" style="height:300px;background:#ffddee"></div>
+  </div>
+  <script>
+    window.presses = [];
+    for (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click']) {
+      window.addEventListener(type, (e) => {
+        window.presses.push(type);
+        const menu = document.getElementById('menu');
+        if (type === 'pointerdown' && menu && !menu.contains(e.target)) menu.remove();
+      }, true);
+    }
+  </script>
+</body>`;
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function until(check, what, timeoutMs = 8000) {
@@ -45,7 +64,7 @@ async function until(check, what, timeoutMs = 8000) {
 
 const server = http.createServer((req, res) => {
   res.setHeader('content-type', 'text/html');
-  res.end(PAGE(req.url));
+  res.end(req.url === '/menu' ? MENU_PAGE : PAGE(req.url));
 });
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const base = `http://127.0.0.1:${server.address().port}`;
@@ -253,6 +272,20 @@ await test('capture: drag a region', async () => {
   assert.deepEqual([capture.mode, capture.width, capture.height], ['single', 200 * dpr, 150 * dpr]);
 });
 
+await test('capture: a dragged region ends where the button is released', async () => {
+  await startPicker(pageA);
+  await pageA.mouse.move(100, 200);
+  await pageA.mouse.down();
+  await pageA.mouse.move(200, 280);
+  // Release further on, with no move reported in between.
+  const cdp = await context.newCDPSession(pageA);
+  await cdp.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 300, y: 350, button: 'left', clickCount: 1 });
+  await cdp.detach();
+  const capture = await finishedCapture();
+  assert.deepEqual([capture.mode, capture.width, capture.height], ['single', 200 * dpr, 150 * dpr]);
+  await pageA.mouse.up(); // Playwright still thinks the button is down
+});
+
 await test('capture: an element taller than the viewport is scrolled and stitched', async () => {
   await pageA.evaluate(() => scrollTo(0, 300));
   await startPicker(pageA);
@@ -300,6 +333,52 @@ await test('capture: Esc closes the picker without capturing', async () => {
   await until(async () => (await pageA.locator('[data-saturno="picker"]').count()) === 0, 'the picker to close');
   assert.equal(await lastCapture(), null);
 });
+
+const menuPage = await open('/menu');
+
+await test('capture: clicking an open menu captures it and leaves it open', async () => {
+  await startPicker(menuPage);
+  await menuPage.mouse.move(404, 300);
+  await menuPage.mouse.click(404, 300);
+  const capture = await finishedCapture();
+  assert.deepEqual([capture.mode, capture.width, capture.height], ['single', 300 * dpr, 400 * dpr]);
+  const image = await copiedImage(menuPage, capture, [[4 * dpr, 200 * dpr], [100 * dpr, 100 * dpr]]);
+  assert.deepEqual(image.pixels, [[0x22, 0x33, 0x44], [0xcc, 0xff, 0xee]]);
+  assert.equal(await menuPage.locator('#menu').count(), 1);
+});
+
+await test('capture: dragging around an open menu captures it', async () => {
+  await startPicker(menuPage);
+  await menuPage.mouse.move(390, 90);
+  await menuPage.mouse.down();
+  await menuPage.mouse.move(500, 300, { steps: 4 });
+  await menuPage.mouse.move(710, 510, { steps: 4 });
+  await menuPage.mouse.up();
+  const capture = await finishedCapture();
+  assert.deepEqual([capture.width, capture.height], [320 * dpr, 420 * dpr]);
+  const image = await copiedImage(menuPage, capture, [[5 * dpr, 5 * dpr], [110 * dpr, 110 * dpr]]);
+  assert.deepEqual(image.pixels, [[255, 255, 255], [0xcc, 0xff, 0xee]]);
+  assert.deepEqual(await menuPage.evaluate(() => window.presses), [], 'the page sees no press made in the picker');
+});
+
+await test('capture: an element cut off by a scrolling parent is cropped to it', async () => {
+  await startPicker(menuPage);
+  await menuPage.mouse.move(500, 450);
+  await menuPage.keyboard.press('Enter');
+  const capture = await finishedCapture();
+  // It starts 310px down the 400px menu; the rest is scrolled out of view.
+  assert.deepEqual([capture.mode, capture.height], ['single', 90 * dpr]);
+  const image = await copiedImage(menuPage, capture, [[100 * dpr, 2 * dpr], [100 * dpr, 88 * dpr]]);
+  assert.deepEqual(image.pixels, [[0xff, 0xdd, 0xee], [0xff, 0xdd, 0xee]]);
+});
+
+await test('capture: presses reach the page again once the picker is closed', async () => {
+  await menuPage.mouse.click(100, 600);
+  assert.deepEqual(await menuPage.evaluate(() => window.presses), ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click']);
+  assert.equal(await menuPage.locator('#menu').count(), 0);
+});
+
+await menuPage.close();
 
 await test('Cmd+Shift+K closes unpinned tabs and Undo brings them back', async () => {
   await pageA.bringToFront();

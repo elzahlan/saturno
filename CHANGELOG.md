@@ -2,7 +2,7 @@
 
 All notable changes to Saturno are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Version numbers are the ones in `static/manifest.json`.
 
-## Unreleased
+## 0.0.1.1 - 2026-12-27
 
 ### Added
 
@@ -10,6 +10,12 @@ All notable changes to Saturno are listed here. The format follows [Keep a Chang
 - Continuous integration: typecheck and build on every push and pull request.
 - README screenshots, rebuilt with `npm run screenshots`.
 - A link to this repository on the extension's card in `chrome://extensions` (`homepage_url`).
+
+### Fixed
+
+- Capturing an open menu with a click or a drag no longer closes it first. The page does not see presses made in the picker.
+- An element cut off by a scrolling parent is captured up to the parent's edge, without the page behind it.
+- A dragged region ends where the button is released, even when the last pointer move was missed.
 
 ## 0.0.1.0 - 2026-12-25
 

@@ -1,6 +1,7 @@
 // The capture picker: a full-viewport layer that highlights the element under the pointer.
 // Click captures that element, dragging captures a free region.
 
+import { clippedBox } from './geometry';
 import { createLayer, el } from './ui';
 
 export type Selection =
@@ -70,6 +71,33 @@ const HINTS: [string[], string][] = [
 ];
 
 let cancelActive: (() => void) | null = null;
+let handlePress: ((e: MouseEvent) => void) | null = null;
+
+const PRESS_EVENTS = [
+  'pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'auxclick', 'dblclick', 'contextmenu', 'touchstart', 'touchend',
+];
+
+/**
+ * While the picker is open, presses belong to it alone. Menus close when they see a press outside
+ * themselves, which would remove the very thing being captured.
+ */
+function onPress(e: Event): void {
+  if (!handlePress) return;
+  e.stopImmediatePropagation();
+  if (e instanceof MouseEvent) handlePress(e);
+}
+
+/**
+ * Listens on the window from the moment the content script loads, not from when the picker opens,
+ * so that Saturno sees each press before any listener the page adds.
+ */
+export function watchPresses(): () => void {
+  // Passive, so these permanent listeners never hold up touch scrolling.
+  for (const type of PRESS_EVENTS) window.addEventListener(type, onPress, { capture: true, passive: type.startsWith('touch') });
+  return () => {
+    for (const type of PRESS_EVENTS) window.removeEventListener(type, onPress, true);
+  };
+}
 
 export function isPicking(): boolean {
   return cancelActive !== null;
@@ -137,7 +165,7 @@ export function pickSelection(): Promise<Selection | null> {
     const highlight = () => {
       if (region) return draw(region.left, region.top, region.width, region.height);
       if (isRoot(current)) return draw(0, 0, window.innerWidth, window.innerHeight);
-      const r = (current as Element).getBoundingClientRect();
+      const r = clippedBox(current as Element);
       draw(r.left, r.top, r.width, r.height);
     };
 
@@ -153,6 +181,7 @@ export function pickSelection(): Promise<Selection | null> {
       window.removeEventListener('scroll', retarget, true);
       host.remove();
       cancelActive = null;
+      handlePress = null;
       resolve(selection);
     };
 
@@ -161,45 +190,51 @@ export function pickSelection(): Promise<Selection | null> {
       finish({ kind: 'element', element: current as Element });
     };
 
+    /** Stretches the region from where the drag began to the pointer, once it has moved enough. */
+    const stretchRegion = (e: MouseEvent) => {
+      if (!dragStart) return;
+      const dx = e.clientX - dragStart.x;
+      const dy = e.clientY - dragStart.y;
+      if (!region && Math.hypot(dx, dy) <= DRAG_THRESHOLD) return;
+      region = {
+        left: Math.min(dragStart.x, e.clientX),
+        top: Math.min(dragStart.y, e.clientY),
+        width: Math.abs(dx),
+        height: Math.abs(dy),
+      };
+    };
+
     surface.addEventListener('mousemove', (e) => {
       pointer = { x: e.clientX, y: e.clientY };
-      if (dragStart) {
-        const dx = e.clientX - dragStart.x;
-        const dy = e.clientY - dragStart.y;
-        if (region || Math.hypot(dx, dy) > DRAG_THRESHOLD) {
-          region = {
-            left: Math.min(dragStart.x, e.clientX),
-            top: Math.min(dragStart.y, e.clientY),
-            width: Math.abs(dx),
-            height: Math.abs(dy),
-          };
-          highlight();
-        }
-        return;
-      }
-      retarget();
+      if (!dragStart) return retarget();
+      stretchRegion(e);
+      if (region) highlight();
     });
 
-    surface.addEventListener('mousedown', (e) => {
-      if (e.button !== 0) return;
-      e.preventDefault();
-      dragStart = { x: e.clientX, y: e.clientY };
-    });
+    const onMouseDown = (e: MouseEvent) => {
+      e.preventDefault(); // keeps the page's focus where it is
+      if (e.button === 0) dragStart = { x: e.clientX, y: e.clientY };
+    };
 
-    surface.addEventListener('mouseup', (e) => {
+    const onMouseUp = (e: MouseEvent) => {
       if (e.button !== 0 || !dragStart) return;
+      stretchRegion(e); // the last move before the release may never have arrived
       dragStart = null;
       if (region && region.width >= DRAG_THRESHOLD && region.height >= DRAG_THRESHOLD) {
         return finish({ kind: 'region', ...region });
       }
       region = null;
       chooseCurrent();
-    });
+    };
 
-    surface.addEventListener('contextmenu', (e) => {
-      e.preventDefault();
-      finish(null);
-    });
+    handlePress = (e) => {
+      if (e.type === 'mousedown') onMouseDown(e);
+      else if (e.type === 'mouseup') onMouseUp(e);
+      else if (e.type === 'contextmenu') {
+        e.preventDefault();
+        finish(null);
+      }
+    };
 
     function onKeyDown(e: KeyboardEvent) {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
