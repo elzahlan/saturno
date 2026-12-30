@@ -259,12 +259,34 @@
     else await drawScene(live, t - live.from);
   }
 
+  /** What should be heard, and when: the recorded key presses and clicks, plus the edit's own moves. */
+  function soundCues() {
+    const cues = [];
+    const add = (t, kind, gain, pan = 0) => cues.push({ t, kind, gain, pan });
+    const across = (x) => ((x / 1920) * 2 - 1) * 0.5;
+    const title = (from) => { add(from + 0.3, 'whoosh', 0.75); FLOATERS.forEach(([, x], i) => add(from + 0.31 + i * 0.08, 'pop', 0.24, across(x))); };
+    title(0);
+    for (const s of scenes) {
+      add(s.from + 0.16, 'whoosh', 1);
+      for (const [when, length, zoom] of s.edit.camera) add(s.from + when + length * 0.5, 'whoosh', zoom === 1 ? 0.4 : 0.5);
+      for (const [when, key, isDown] of s.keys) {
+        // Only keys whose caps are on screen make a sound.
+        const cap = s.edit.caps.find((c) => c.keys.includes(key) && when >= c.from && when < c.to);
+        if (cap) add(s.from + when, isDown ? 'key' : 'keyup', isDown ? 0.95 : 0.4, (cap.keys.indexOf(key) - 1) * 0.12);
+      }
+      for (const when of s.clicks) add(s.from + when, 'mouse', 0.8, across(VIEW_AT[0] + latest(s.cursor, when)[1] * PX));
+      if (s.marks.toast) add(s.from + s.marks.toast + 0.05, 'pop', 0.6);
+    }
+    title(duration - OUTRO);
+    return cues.sort((a, b) => a.t - b.t);
+  }
+
   window.start = async (recording) => {
     let from = INTRO;
     scenes = Object.entries(recording.scenes).map(([id, s]) => { const scene = { id, ...s, from, edit: edit[id](s.marks, s) }; from += s.length; return scene; });
     duration = from + OUTRO;
     await Promise.all([...document.images].filter((i) => i.src).map((i) => i.decode()));
-    return { duration, scenes: scenes.map((s) => ({ id: s.id, from: s.from, marks: s.marks })) };
+    return { duration, cues: soundCues(), scenes: scenes.map((s) => ({ id: s.id, from: s.from, marks: s.marks })) };
   };
 </script>
 </body>
