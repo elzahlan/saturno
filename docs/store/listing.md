@@ -9,6 +9,29 @@ The text and answers used in the store dashboard. Update this file with the list
 - **Privacy policy**: https://github.com/elzahlan/saturno/blob/main/PRIVACY.md
 - **Images**: `screenshot-1.png` to `screenshot-5.png`, `promo-small.png` and `promo-marquee.png`, in this folder
 
+## Promo video
+
+`npm run promo-video` builds `saturno-promo.mp4`. Upload it to YouTube, then paste its address into **Global promo video**.
+
+Title:
+
+```text
+Saturno for Chrome: split view, capture and tab shortcuts
+```
+
+Description:
+
+```text
+Browse Chrome from the keyboard. Open links side by side, capture just the part of a page you need, close the clutter and keep your pinned tabs, and change any shortcut.
+
+Free on the Chrome Web Store: https://chromewebstore.google.com/detail/saturno/cbgmabmndbebnflgimboakggpdhdeobd
+Source code: https://github.com/elzahlan/saturno
+
+No account, no tracking, no network requests. Needs Chrome 155 or newer.
+
+The keys shown are for macOS. On Windows and Linux, Cmd is Ctrl and Option is Alt.
+```
+
 ## Description
 
 ```text

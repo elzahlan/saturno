@@ -177,6 +177,7 @@ Saturno asks for what its features need and nothing else. Nothing leaves your de
 | `npm run icons` | Rebuild the toolbar icons and settings-page logo from `brand/saturn-512.png` |
 | `npm run screenshots` | Rebuild the README screenshots in `docs/screenshots/` |
 | `npm run store-images` | Rebuild the store images in `docs/store/` from those screenshots |
+| `npm run promo-video` | Film the extension in use and render `saturno-promo.mp4` (macOS, needs ffmpeg) |
 
 The tests, the icon builder and the screenshot builder need a Chrome for Testing build, version 155 or newer. `npx playwright install chromium` fetches one, or point `SATURNO_CHROME` at a binary. Regular Chrome cannot be used, since it ignores `--load-extension`.
 
@@ -188,7 +189,7 @@ src/
   shared/       action list, key handling, settings, message types, design tokens
 static/         manifest, settings page markup and styles, generated icons
 brand/          source artwork for the icons
-scripts/        icon builder, screenshot builder, Chrome for Testing finder
+scripts/        icon, screenshot and promo video builders, Chrome for Testing finder
 test/e2e.mjs    end-to-end tests
 docs/           README screenshots, store images and listing text
 ```

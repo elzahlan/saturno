@@ -20,3 +20,7 @@ Thumbs.db
 
 # Local AI assistant settings
 .claude/settings.local.json
+
+# Promo video footage and render
+.promo/
+*.mp4

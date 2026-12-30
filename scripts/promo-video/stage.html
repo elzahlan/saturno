@@ -1,0 +1,271 @@
+<!doctype html>
+<!-- The promo video as a 1920x1080 page: the footage from record.mjs inside a drawn browser window,
+     with a camera, headlines, a pointer and key caps. Every frame depends only on the time given to
+     seek(t), so render.mjs can draw them in any order. -->
+<html lang="en">
+<meta charset="utf-8" />
+<meta name="color-scheme" content="light" />
+<title>Saturno promo video</title>
+<link rel="stylesheet" href="../../src/shared/tokens.css" />
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { width: 1920px; height: 1080px; overflow: hidden; position: relative; background: #f8f7f8; color: var(--text); font-family: var(--font-sans); }
+  .blob { position: absolute; border-radius: 50%; }
+  #b1 { width: 1800px; height: 1400px; left: -700px; top: -680px; background: radial-gradient(closest-side, color-mix(in srgb, var(--blob-1) 40%, transparent), transparent); }
+  #b2 { width: 2000px; height: 1500px; right: -760px; bottom: -760px; background: radial-gradient(closest-side, color-mix(in srgb, var(--blob-2) 70%, transparent), transparent); }
+  #b3 { width: 1300px; height: 1000px; right: -300px; top: -560px; background: radial-gradient(closest-side, color-mix(in srgb, var(--blob-3) 30%, transparent), transparent); }
+  .fill { position: absolute; inset: 0; }
+
+  #head { position: absolute; top: 44px; width: 100%; text-align: center; font-size: 84px; font-weight: 700; line-height: 1.1; letter-spacing: -0.04em; }
+  .word { display: inline-block; white-space: pre; }
+
+  #camera { transform-origin: 0 0; }
+  #tilt { perspective: 2200px; }
+  #win { position: absolute; left: 280px; top: 168px; width: 1360px; height: 800px; border-radius: 24px; overflow: hidden; background: #dfe1e8; border: 1px solid rgba(0, 0, 0, 0.13); box-shadow: 0 50px 110px rgba(50, 30, 80, 0.24), 0 6px 18px rgba(0, 0, 0, 0.06); }
+  #strip { position: absolute; left: 118px; right: 20px; top: 10px; height: 48px; display: flex; }
+  .light { position: absolute; top: 22px; width: 18px; height: 18px; border-radius: 50%; }
+  .tab { flex: none; height: 48px; border-radius: 14px 14px 0 0; display: flex; align-items: center; gap: 11px; font-size: 19px; color: #474a52; white-space: nowrap; overflow: hidden; }
+  .tab.on { background: #fff; color: #1b1c1f; }
+  .tab i { flex: none; width: 20px; height: 20px; border-radius: 6px; }
+  #bar { position: absolute; left: 0; right: 0; top: 58px; height: 54px; background: #fff; display: flex; align-items: center; gap: 22px; padding: 0 22px; color: #5b5e66; font-size: 26px; }
+  #url { flex: 1; height: 38px; border-radius: 19px; background: #eef0f4; font-size: 18px; display: flex; align-items: center; padding: 0 20px; color: #33353a; }
+  #view { position: absolute; left: 0; top: 112px; width: 1360px; height: 688px; background: #e4e6ec; overflow: hidden; }
+  #view img { position: absolute; display: block; }
+  .pane { border-radius: 14px; }
+
+  #pointer { position: absolute; left: 0; top: 0; width: 52px; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.32)); transform-origin: 6px 4px; }
+  #pulse { position: absolute; width: 110px; height: 110px; margin: -55px 0 0 -55px; border-radius: 50%; background: color-mix(in srgb, var(--accent) 26%, transparent); border: 4px solid var(--accent); }
+
+  #caps { position: absolute; left: 0; right: 0; bottom: 20px; display: flex; justify-content: center; }
+  #pill { display: flex; align-items: center; gap: 14px; padding: 18px 34px 18px 20px; border-radius: 32px; background: rgba(24, 22, 28, 0.9); box-shadow: 0 24px 60px rgba(30, 15, 50, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.14); color: #fff; font-size: 34px; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; }
+  .cap { display: inline-flex; align-items: center; justify-content: center; min-width: 72px; height: 72px; padding: 0 22px; border-radius: 18px; font-size: 33px; font-weight: 600; color: #1b1a1e; background: linear-gradient(#ffffff, #ececf0); }
+  #label { margin-left: 10px; }
+
+  .title { text-align: center; }
+  .title img { position: absolute; left: 50%; top: 236px; width: 250px; margin-left: -125px; }
+  .title .name { position: absolute; top: 496px; width: 100%; font-size: 190px; font-weight: 700; line-height: 1; letter-spacing: -0.025em; }
+  .title .tag { position: absolute; top: 726px; width: 100%; font-size: 54px; color: var(--text-2); letter-spacing: -0.02em; }
+  .title .note { position: absolute; top: 826px; width: 100%; font-size: 34px; color: var(--muted); }
+  .floater { position: absolute; border: 1px solid var(--line-strong); box-shadow: 0 7px 0 #d6d3dc, 0 34px 60px rgba(60, 30, 80, 0.2); min-width: 118px; height: 118px; font-size: 48px; border-radius: 30px; }
+</style>
+<body>
+  <div class="blob" id="b1"></div><div class="blob" id="b2"></div><div class="blob" id="b3"></div>
+  <div class="fill" id="floaters"></div>
+
+  <div class="fill" id="demo">
+    <div id="head"></div>
+    <div class="fill" id="camera">
+      <div class="fill" id="tilt">
+        <div id="win">
+          <span class="light" style="left:22px;background:#ff5f57"></span><span class="light" style="left:50px;background:#febc2e"></span><span class="light" style="left:78px;background:#28c840"></span>
+          <div id="strip"></div>
+          <div id="bar"><span>‹</span><span style="opacity:.4">›</span><div id="url"></div><img src="../../static/icons/logo.png" width="32" alt="" /></div>
+          <div id="view"><img id="main" alt="" /><img id="side" class="pane" alt="" /><div id="ring" class="pane" style="position:absolute;border:4px solid var(--accent)"></div>
+            <div id="pulse"></div>
+            <svg id="pointer" viewBox="0 0 24 30"><path d="M3 2v21l5.4-4.8 3.5 8.2 3.9-1.7-3.5-8h7.4z" fill="#111" stroke="#fff" stroke-width="1.8" stroke-linejoin="round" /></svg>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="caps"><div id="pill"></div></div>
+  </div>
+
+  <div class="fill title" id="intro"><img src="../../static/icons/logo.png" alt="" /><div class="name">Saturno</div><div class="tag">Browse Chrome from the keyboard</div></div>
+  <div class="fill title" id="outro"><img src="../../static/icons/logo.png" alt="" /><div class="name">Saturno</div><div class="tag">Free on the Chrome Web Store</div><div class="note">No account. No tracking. Open source.</div></div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+  const mix = (a, b, k) => a + (b - a) * k;
+  const css = (el, style) => Object.assign(el.style, style);
+  const smooth = (x) => (x < 0.5 ? 8 * x ** 4 : 1 - (-2 * x + 2) ** 4 / 2);
+  const out = (x) => 1 - (1 - x) ** 5;
+  /** A light spring: arrives fast, passes the mark a little, settles. */
+  const spring = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : 1 - Math.exp(-6.5 * x) * Math.cos(9 * x) * (1 - x));
+  const at = (t, from, length, ease = smooth) => ease(clamp((t - from) / length));
+
+  const PX = 1.6; // stage pixels per CSS pixel of footage
+  const VIEW_AT = [280, 168 + 112];
+  const PANES = [{ x: 14, y: 14 }, { x: 703, y: 14 }];
+  const INTRO = 2.6, OUTRO = 3.8;
+  const DOTS = { 'The rings of Saturn': '#d9a441', 'Small moons': '#6f86c9', 'Ring facts': '#d9a441', 'Cassini mission': '#58a182', 'Ring gaps': '#8d74c4', 'Shopping list': '#c96f8e', Weather: '#4f9fc0', 'Flight times': '#c9815a', 'Saturno settings': '#e00b41', Saturno: '#e00b41' };
+  const KEY = { Alt: '⌥ Option', Control: '⌃ Ctrl', Shift: '⇧ Shift', Meta: '⌘ Cmd', Digit1: '1', Digit2: '2', KeyK: 'K', KeyF: 'F' };
+
+  /* What the edit adds to each scene. Camera stops are [time, seconds to get there, zoom, x, y], with
+     x and y the point of the page to centre on, in its own CSS pixels. Times come from the recording. */
+  const edit = {
+    split: (m, s) => ({ title: 'Open links side by side',
+      camera: [[0.9, 1.1, 1.42, 425, 215], [m.open + 0.05, 0.9, 1, 425, 215]],
+      caps: [{ keys: ['Alt'], label: '+ click a link', from: 1.5, to: m.focus - 0.45 }, { keys: ['Control', 'Shift', 'Digit1'], label: 'move between panes', from: m.focus - 0.35, to: s.length }] }),
+    capture: (m, s) => ({ title: 'Capture just what you need',
+      camera: [[m.act + 0.35, 1, 1.38, 400, 175], [m.toast - 0.1, 0.8, 1.45, 425, 292]],
+      caps: [{ keys: ['Meta', 'Shift', 'Digit2'], label: 'capture', from: 0.7, to: m.act + 1.0 }] }),
+    tabs: (m, s) => ({ title: 'Close the clutter, keep the pins',
+      camera: [],
+      caps: [{ keys: ['Meta', 'Shift', 'KeyK'], label: 'close unpinned tabs', from: 0.8, to: m.toast + 0.45 }] }),
+    keys: (m, s) => ({ title: 'Make every shortcut yours',
+      camera: [[0.95, 1.1, 1.36, 425, 215]],
+      caps: [{ keys: ['Control', 'Shift', 'KeyF'], label: 'your new key', from: m.act + 0.35, to: s.length }] }),
+  };
+
+  let scenes, duration;
+  const urls = new Map();
+
+  /** The last item of a time-ordered list that has happened by t. */
+  const latest = (list, t, time = (x) => x[0]) => { let found = null; for (const item of list) { if (time(item) > t) break; found = item; } return found; };
+
+  async function show(img, file) {
+    if (!file) return css(img, { visibility: 'hidden' });
+    css(img, { visibility: 'visible' });
+    const src = `../../.promo/${file}`;
+    if (img.dataset.src !== src) { img.dataset.src = src; img.src = src; await img.decode(); }
+  }
+
+  const words = (el, text) => { if (el.dataset.text !== text) { el.dataset.text = text; el.innerHTML = text.split(' ').map((w) => `<span class="word">${w} </span>`).join(''); } return [...el.children]; };
+
+  function drawTabs(s, t) {
+    const current = latest(s.tabs, t) ?? s.tabs[0];
+    const i = s.tabs.indexOf(current);
+    const before = s.tabs[i - 1]?.[1] ?? current[1];
+    const all = [...current[1]];
+    before.forEach((tab, n) => { if (!all.some((x) => x.title === tab.title)) all.splice(n, 0, { ...tab, gone: true }); });
+    const has = (list, tab) => list.some((x) => x.title === tab.title);
+    $('strip').innerHTML = '';
+    let order = 0;
+    for (const tab of all) {
+      const isNew = i > 0 && !has(before, tab);
+      const lag = (isNew || tab.gone) ? 0.045 * order++ : 0;
+      const k = tab.gone ? 1 - at(t, current[0] + lag, 0.3, out) : isNew ? at(t, current[0] + lag, 0.5, out) : 1;
+      const el = document.createElement('div');
+      el.className = `tab${tab.active && !tab.gone ? ' on' : ''}`;
+      const full = tab.pinned ? 56 : all.length > 3 ? 198 : 250;
+      css(el, { width: `${full * k}px`, padding: `0 ${18 * k}px`, opacity: k });
+      el.innerHTML = `<i style="background:${DOTS[tab.title] ?? '#999'}"></i>${tab.pinned ? '' : tab.title}`;
+      $('strip').append(el);
+    }
+    const front = current[1].find((x) => x.active);
+    $('url').textContent = /^chrome-extension/.test(front.url) ? 'Saturno settings' : `saturn.example${new URL(front.url).pathname}`;
+  }
+
+  async function drawScene(s, t) {
+    const { title, camera, caps } = s.edit;
+    const leaving = at(t, s.length - 0.32, 0.32, (x) => x ** 3);
+
+    // Camera: zoom towards a point, or back out to the whole window (zoom 1).
+    let z = 1, x = 0, y = 0;
+    for (const [when, length, zoom, fx, fy] of camera) {
+      const k = at(t, when, length);
+      const px = VIEW_AT[0] + fx * PX, py = VIEW_AT[1] + fy * PX;
+      const tx = zoom === 1 ? 0 : 960 - zoom * px, ty = zoom === 1 ? 0 : 520 - zoom * py;
+      z = mix(z, zoom, k); x = mix(x, tx, k); y = mix(y, ty, k);
+    }
+    css($('camera'), { transform: `translate(${x}px, ${y}px) scale(${z})` });
+
+    // The window swings in from below, and drops back as the scene ends.
+    const enter = at(t, 0, 1.15, spring);
+    css($('win'), {
+      opacity: at(t, 0, 0.3) * (1 - leaving),
+      transform: `translate3d(0, ${mix(330, 0, enter) - 60 * leaving}px, ${-260 * leaving}px) rotateX(${mix(30, 0, enter) + 9 * leaving}deg) rotateY(${mix(-9, 0, enter)}deg) scale(${mix(0.86, 1, enter)})`,
+    });
+
+    // The headline gives way when the camera moves in.
+    const away = Math.max(leaving, clamp((z - 1) / 0.16));
+    words($('head'), title).forEach((word, i) => {
+      const k = at(t, 0.12 + i * 0.07, 0.75, out);
+      css(word, { opacity: k * (1 - away), transform: `translateY(${mix(64, 0, k) - 46 * away}px)`, filter: `blur(${mix(16, 0, k) + 10 * away}px)` });
+    });
+
+    drawTabs(s, t);
+
+    const frame = (name) => latest(s.streams[name] ?? [], t, (f) => f.t);
+    const main = (s.streams.main && frame('main')) ?? s.streams.main[0];
+    const after = frame('after');
+    const shown = after ?? main;
+    await show($('main'), shown.file);
+    const split = s.id === 'split' && !main.wide;
+    const opened = split ? at(t, main.t, 0.55, out) : 0;
+    if (split) css($('main'), { left: `${mix(PANES[0].x + 330, PANES[0].x, opened)}px`, top: `${PANES[0].y}px`, width: '643px', borderRadius: '14px' });
+    else css($('main'), { left: 0, top: 0, width: '1360px', borderRadius: 0 });
+    const side = split ? s.streams.side && (frame('side') ?? s.streams.side[0]) : null;
+    await show($('side'), side?.file);
+    css($('side'), { left: `${PANES[1].x + 260 * (1 - opened)}px`, top: `${PANES[1].y}px`, width: '643px', opacity: opened });
+    const focused = split ? at(t, s.tabs[2][0], 0.4, out) : 0;
+    css($('ring'), { left: `${mix(PANES[1].x + 260 * (1 - opened), PANES[0].x, focused)}px`, top: `${PANES[0].y}px`, width: '643px', height: '661px', opacity: opened });
+
+    // Pointer, at the recorded position.
+    let [, cx, cy] = s.cursor[0];
+    const last = latest(s.cursor, t), next = s.cursor.find((c) => c[0] > t);
+    if (last) { [, cx, cy] = last; if (next && next[0] - last[0] < 0.1) { const k = (t - last[0]) / (next[0] - last[0]); cx = mix(cx, next[1], k); cy = mix(cy, next[2], k); } }
+    const down = s.clicks.reduce((sum, c) => sum + at(t, c - 0.1, 0.1, out) - at(t, c + 0.06, 0.25, out), 0);
+    const hidden = s.id === 'split' ? at(t, s.marks.open + 0.35, 0.3) : 0;
+    css($('pointer'), { transform: `translate(${cx * PX - 6}px, ${cy * PX - 4}px) scale(${1 - 0.2 * down})`, opacity: at(t, 0.5, 0.3) * (1 - hidden) });
+    const clicked = latest(s.clicks, t, (c) => c);
+    const p = clicked == null ? 1 : clamp((t - clicked) / 0.6);
+    css($('pulse'), { left: `${cx * PX}px`, top: `${cy * PX}px`, opacity: (1 - p) * (p < 1 ? 1 : 0), transform: `scale(${0.2 + 1.1 * out(p)})` });
+
+    // Key caps.
+    const pill = caps.find((c) => t >= c.from && t < c.to);
+    css($('pill'), { visibility: pill ? 'visible' : 'hidden' });
+    if (pill) {
+      const inK = at(t, pill.from, 0.7, spring), outK = Math.max(at(t, pill.to - 0.22, 0.22), leaving);
+      css($('pill'), { opacity: at(t, pill.from, 0.18) * (1 - outK), transform: `translateY(${mix(120, 0, inK) + 40 * outK}px) scale(${mix(0.8, 1, inK)})` });
+      $('pill').innerHTML = pill.keys.map((key, i) => {
+        const k = at(t, pill.from + 0.1 + i * 0.06, 0.6, spring);
+        const press = s.keys.filter((e) => e[1] === key).reduce((v, [when, , isDown]) => mix(v, isDown ? 1 : 0, at(t, when, isDown ? 0.09 : 0.2, out)), 0);
+        const ground = press > 0.02 ? `color-mix(in srgb, #ff2d5c ${press * 100}%, #f4f4f7)` : 'linear-gradient(#ffffff, #ececf0)';
+        return `<span class="cap" style="background:${ground};color:${press > 0.5 ? '#fff' : '#1b1a1e'};transform:translateY(${8 * press}px) scale(${k * (1 - 0.05 * press)});box-shadow:0 ${7 * (1 - press)}px 0 #b9b7c2, 0 0 ${46 * press}px rgba(255,45,92,${0.75 * press})">${KEY[key]}</span>`;
+      }).join('') + `<span id="label">${pill.label}</span>`;
+    }
+  }
+
+  // Key caps that float around the title cards: [label, x, y, depth, turn].
+  const FLOATERS = [['⌘', 250, 210, 1.2, -14], ['⌥', 1530, 170, 0.9, 12], ['⇧', 1640, 640, 1.3, -9], ['K', 190, 700, 0.8, 10], ['2', 450, 880, 1.1, -7], ['=', 1370, 880, 0.9, 13]];
+  const floaters = FLOATERS.map(([label]) => { const el = document.createElement('span'); el.className = 'cap floater'; el.textContent = label; $('floaters').append(el); return el; });
+
+  function drawTitle(id, t, length, leaves) {
+    const [img, name, ...rest] = $(id).children;
+    const gone = leaves ? at(t, length - 0.4, 0.4, (x) => x ** 3) : 0;
+    const k = at(t, 0.05, 1.3, spring);
+    css(img, { opacity: at(t, 0.05, 0.25) * (1 - gone), transform: `translateY(${-90 * gone}px) rotate(${mix(-120, 0, k) + 2.5 * Math.sin(t * 1.4)}deg) scale(${mix(0.3, 1, k) * (1 + 0.25 * gone)})` });
+    if (!name.children.length) name.innerHTML = [...name.textContent].map((c) => `<span class="word">${c}</span>`).join('');
+    [...name.children].forEach((letter, i) => {
+      const l = at(t, 0.3 + i * 0.045, 0.95, spring);
+      css(letter, { opacity: at(t, 0.3 + i * 0.045, 0.25) * (1 - gone), transform: `translateY(${mix(150, 0, l) - 50 * gone}px) rotate(${mix(12, 0, l)}deg)`, filter: `blur(${12 * gone}px)` });
+    });
+    rest.forEach((line, i) => {
+      const l = at(t, 0.85 + i * 0.25, 0.8, out);
+      css(line, { opacity: l * (1 - gone), transform: `translateY(${mix(40, 0, l) - 30 * gone}px)`, filter: `blur(${mix(12, 0, l) + 10 * gone}px)` });
+    });
+    floaters.forEach((el, i) => {
+      const [, x, y, depth, turn] = FLOATERS[i];
+      const f = at(t, 0.25 + i * 0.08, 1.1, spring);
+      const dx = (x - 900) * (1 - f) * -0.5 + (x - 900) * 0.5 * gone, dy = (y - 500) * (1 - f) * -0.5 + (y - 500) * 0.5 * gone;
+      css(el, { left: `${x}px`, top: `${y}px`, opacity: at(t, 0.25 + i * 0.08, 0.3) * (1 - gone), transform: `translate(${dx}px, ${dy + 18 * depth * Math.sin(t * 1.3 + i * 1.7)}px) rotate(${turn + 4 * Math.sin(t + i)}deg) scale(${f * mix(0.8, 1, depth - 0.3)})` });
+    });
+  }
+
+  async function seek(t) {
+    css($('b1'), { transform: `translate(${120 * Math.sin(t / 3.1)}px, ${80 * Math.sin(t / 4)}px)` });
+    css($('b2'), { transform: `translate(${-130 * Math.sin(t / 3.7)}px, ${-90 * Math.sin(t / 3)}px)` });
+    css($('b3'), { transform: `translate(${-150 * Math.sin(t / 4.3)}px, ${90 * Math.sin(t / 3.3)}px)` });
+    const live = scenes.find((s) => t >= s.from && t < s.from + s.length);
+    const intro = t < INTRO, outro = !intro && !live;
+    css($('intro'), { visibility: intro ? 'visible' : 'hidden' });
+    css($('outro'), { visibility: outro ? 'visible' : 'hidden' });
+    css($('floaters'), { visibility: intro || outro ? 'visible' : 'hidden' });
+    css($('demo'), { display: live ? 'block' : 'none' });
+    if (intro) drawTitle('intro', t, INTRO, true);
+    else if (outro) drawTitle('outro', t - (duration - OUTRO), OUTRO, false);
+    else await drawScene(live, t - live.from);
+  }
+
+  window.start = async (recording) => {
+    let from = INTRO;
+    scenes = Object.entries(recording.scenes).map(([id, s]) => { const scene = { id, ...s, from, edit: edit[id](s.marks, s) }; from += s.length; return scene; });
+    duration = from + OUTRO;
+    await Promise.all([...document.images].filter((i) => i.src).map((i) => i.decode()));
+    return { duration, scenes: scenes.map((s) => ({ id: s.id, from: s.from, marks: s.marks })) };
+  };
+</script>
+</body>
+</html>
