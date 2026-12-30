@@ -2,6 +2,7 @@
 //
 //   docs/store/screenshot-{1..5}.png  1280x800
 //   docs/store/promo-small.png        440x280
+//   docs/store/promo-marquee.png      1400x560
 //
 // Run `npm run screenshots` first if the settings page, picker or toast changed.
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -37,6 +38,17 @@ const STYLE = `
   .promo { height: 100%; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; }
   .promo h1 { margin-top: 12px; font-size: 44px; }
   .promo p { margin: 8px 0 0; font-size: 18px; color: var(--muted); }
+  .marquee { position: relative; height: 100%; display: grid; grid-template-columns: 1fr 720px; align-items: center; gap: 56px; padding: 0 80px 0 96px; }
+  .marquee::before { content: ''; position: absolute; inset: 0; background:
+    radial-gradient(900px 620px at 0% 0%, color-mix(in srgb, var(--blob-1) 30%, transparent), transparent),
+    radial-gradient(1000px 700px at 100% 100%, color-mix(in srgb, var(--blob-2) 48%, transparent), transparent); }
+  .marquee > * { position: relative; }
+  .marquee h1 { margin-top: 18px; font-size: 92px; line-height: 1; letter-spacing: -0.04em; }
+  .marquee .tag { margin: 18px 0 0; font-size: 34px; line-height: 1.25; letter-spacing: -0.01em; color: var(--text-2); }
+  .marquee .split { width: 720px; height: 330px; gap: 12px; }
+  .marquee .pane { padding: 34px 32px; font-size: 25px; line-height: 1.5; }
+  .marquee .pane h2 { font-size: 36px; margin-bottom: 16px; }
+  .marquee .keys { position: absolute; left: 50%; bottom: -30px; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; padding: 12px 22px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface); box-shadow: var(--pop-shadow); font-size: 25px; white-space: nowrap; }
 `;
 
 const framed = (title, sub, image, width) => `<div class="stage"><h1>${title}</h1><p class="sub">${sub}</p>
@@ -58,6 +70,15 @@ const IMAGES = [
   {
     name: 'promo-small', scheme: 'light', width: 440, height: 280,
     body: `<div class="promo"><img class="logo" style="width:96px" src="${logo}" /><h1>Saturno</h1><p>Browse from the keyboard</p></div>`,
+  },
+  {
+    name: 'promo-marquee', scheme: 'light', width: 1400, height: 560,
+    body: `<div class="marquee">
+      <div><img class="logo" style="width:132px" src="${logo}" /><h1>Saturno</h1><p class="tag">Browse from<br />the keyboard</p></div>
+      <div><div class="split">
+        <div class="pane"><h2>Rings of Saturn</h2><p>Mostly water ice, with gaps kept open by <span class="link">small moons</span>.</p></div>
+        <div class="pane on"><h2>Small moons</h2><p>Pan orbits inside the Encke Gap and keeps it clear.</p></div>
+      </div><div class="keys"><kbd>Option</kbd> + click</div></div></div>`,
   },
 ];
 

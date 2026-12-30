@@ -7,7 +7,7 @@ The text and answers used in the store dashboard. Update this file with the list
 - **Homepage**: https://github.com/elzahlan/saturno
 - **Support**: https://github.com/elzahlan/saturno/issues
 - **Privacy policy**: https://github.com/elzahlan/saturno/blob/main/PRIVACY.md
-- **Images**: `screenshot-1.png` to `screenshot-5.png`, and `promo-small.png`, in this folder
+- **Images**: `screenshot-1.png` to `screenshot-5.png`, `promo-small.png` and `promo-marquee.png`, in this folder
 
 ## Description
 
