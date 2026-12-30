@@ -6,6 +6,7 @@
 
 **Arc-style keyboard shortcuts, split view and capture for Google Chrome.**
 
+[![Chrome Web Store](https://img.shields.io/chrome-web-store/v/cbgmabmndbebnflgimboakggpdhdeobd?label=Chrome%20Web%20Store&logo=chromewebstore&logoColor=white)](https://chromewebstore.google.com/detail/saturno/cbgmabmndbebnflgimboakggpdhdeobd)
 [![CI](https://github.com/elzahlan/saturno/actions/workflows/ci.yml/badge.svg)](https://github.com/elzahlan/saturno/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Chrome 155+](https://img.shields.io/badge/Chrome-155%2B-4285F4?logo=googlechrome&logoColor=white)](#requirements)
@@ -36,11 +37,17 @@ It is a small Manifest V3 extension with no account, no server and no tracking. 
 ## Requirements
 
 - Google Chrome 155 or newer, the version that let extensions control Split View
-- Node.js 20 or newer, to build from source
+- Node.js 20 or newer, only to build from source
 
 ## Install
 
-Saturno is installed from source for now.
+**[Add Saturno from the Chrome Web Store](https://chromewebstore.google.com/detail/saturno/cbgmabmndbebnflgimboakggpdhdeobd)**. Chrome keeps it up to date.
+
+Tabs that were already open pick up the shortcuts without a reload. Click the toolbar icon to see or change them.
+
+### From source
+
+To run the latest code, build it yourself:
 
 ```bash
 git clone https://github.com/elzahlan/saturno.git
@@ -49,7 +56,7 @@ npm install
 npm run build
 ```
 
-Then load it into Chrome:
+Then load it into Chrome. If you have the store version, remove it first, or both copies will respond to the same keys.
 
 1. Open `chrome://extensions`.
 2. Switch on **Developer mode**.
